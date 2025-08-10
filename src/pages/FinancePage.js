@@ -1,5 +1,4 @@
 // frontend/src/pages/FinancePage.js
-
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import './FinancePage.css';
@@ -14,7 +13,6 @@ function FinancePage() {
 
     const fetchData = useCallback(async () => {
         try {
-            // Promise.all es genial para ejecutar llamadas a la API en paralelo
             const [saldosRes, historialRes] = await Promise.all([
                 api.getSaldos(),
                 api.getHistorialTransacciones()
@@ -39,25 +37,21 @@ function FinancePage() {
             setStatusMessage('Egreso registrado con éxito.');
             setDescripcion('');
             setMonto('');
-            fetchData(); // Recargar todos los datos
+            fetchData();
         } catch (error) {
             console.error("Error al registrar egreso:", error);
             setStatusMessage('Error al registrar el egreso.');
         }
     };
 
-    // --- ¡FUNCIÓN CORREGIDA Y MÁS ROBUSTA! ---
     const formatCurrency = (value) => {
-        // 1. Convierte el valor a un número flotante.
-        // 2. Si es nulo, indefinido o no es un número (NaN), usa 0 por defecto.
         const amount = parseFloat(value) || 0;
         return `$${amount.toFixed(2)}`;
     };
 
     return (
         <div>
-            <h1>Finanzas y Saldos de Cuentas</h1>
-
+            <h1>Finanzas y Saldos</h1>
             <div className="finance-header">
                 {Object.keys(saldos).map(key => (
                     <div key={key} className="balance-card">
@@ -89,33 +83,35 @@ function FinancePage() {
                 </div>
 
                 <div className="transaction-history-panel">
-                    <h2>Historial de Transacciones (Kardex)</h2>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Fecha</th>
-                                <th>Descripción</th>
-                                <th>Cuenta</th>
-                                <th>Monto</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {historial.map(t => (
-                                <tr key={t.id}>
-                                    <td>{new Date(t.fecha).toLocaleString()}</td>
-                                    <td>{t.descripcion}</td>
-                                    <td>{t.cuenta}</td>
-                                    <td className={`amount-cell ${t.tipo === 'Ingreso' ? 'income' : 'expense'}`}>
-                                        {t.tipo === 'Ingreso' ? '+' : '-'} {formatCurrency(t.monto)}
-                                    </td>
+                    <h2>Historial de Transacciones</h2>
+                    {/* ¡NUEVO! Envolvemos la tabla en el contenedor responsivo */}
+                    <div className="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Descripción</th>
+                                    <th>Cuenta</th>
+                                    <th>Monto</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {historial.map(t => (
+                                    <tr key={t.id}>
+                                        <td>{new Date(t.fecha).toLocaleString()}</td>
+                                        <td>{t.descripcion}</td>
+                                        <td>{t.cuenta}</td>
+                                        <td className={`amount-cell ${t.tipo === 'Ingreso' ? 'income' : 'expense'}`}>
+                                            {t.tipo === 'Ingreso' ? '+' : '-'} {formatCurrency(t.monto)}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     );
 }
-
 export default FinancePage;

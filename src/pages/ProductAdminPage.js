@@ -1,8 +1,7 @@
 // frontend/src/pages/ProductAdminPage.js
-
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
-import './ProductAdminPage.css'; // Importamos los estilos
+import './ProductAdminPage.css';
 
 function ProductAdminPage() {
     const [productos, setProductos] = useState([]);
@@ -25,7 +24,6 @@ function ProductAdminPage() {
     };
 
     const handleSelectProduct = (producto) => {
-        // Hacemos una copia profunda para no mutar el estado original
         setSelectedProduct(JSON.parse(JSON.stringify(producto)));
         setIsNew(false);
         setStatusMessage('');
@@ -33,11 +31,8 @@ function ProductAdminPage() {
 
     const handleNewProduct = () => {
         setSelectedProduct({ 
-            nombre: '', 
-            precio: '', // Puede ser nulo si hay variaciones
-            categoria: 'General', 
-            disponible: true,
-            variaciones: [] // Inicia con un array vacío
+            nombre: '', precio: '', categoria: 'General', 
+            disponible: true, variaciones: [] 
         });
         setIsNew(true);
         setStatusMessage('');
@@ -45,13 +40,9 @@ function ProductAdminPage() {
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setSelectedProduct(prev => ({
-            ...prev,
-            [name]: type === 'checkbox' ? checked : value
-        }));
+        setSelectedProduct(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
     };
 
-    // --- FUNCIONES PARA MANEJAR VARIACIONES ---
     const handleVariationChange = (index, e) => {
         const { name, value } = e.target;
         const updatedVariations = [...selectedProduct.variaciones];
@@ -61,10 +52,7 @@ function ProductAdminPage() {
 
     const addVariation = () => {
         const newVariation = { nombre_variacion: '', precio: '' };
-        setSelectedProduct(prev => ({
-            ...prev,
-            variaciones: prev.variaciones ? [...prev.variaciones, newVariation] : [newVariation]
-        }));
+        setSelectedProduct(prev => ({ ...prev, variaciones: prev.variaciones ? [...prev.variaciones, newVariation] : [newVariation] }));
     };
 
     const removeVariation = (index) => {
@@ -73,7 +61,6 @@ function ProductAdminPage() {
         setSelectedProduct(prev => ({ ...prev, variaciones: updatedVariations }));
     };
 
-    // --- FUNCIÓN PARA GUARDAR ---
     const handleSubmit = async (e) => {
         e.preventDefault();
         setStatusMessage('Guardando...');
@@ -86,7 +73,7 @@ function ProductAdminPage() {
                 setStatusMessage('¡Producto actualizado con éxito!');
             }
             fetchProductos();
-            setSelectedProduct(null); // Cierra el formulario
+            setSelectedProduct(null);
         } catch (error) {
             console.error("Error al guardar el producto", error);
             setStatusMessage('Error al guardar el producto.');
@@ -99,31 +86,35 @@ function ProductAdminPage() {
                 <h2>Gestión de Productos</h2>
                 <button onClick={handleNewProduct}>Añadir Nuevo Producto</button>
                 {statusMessage && <p className="status-message">{statusMessage}</p>}
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Nombre</th>
-                            <th>Categoría</th>
-                            <th>Precio Base / Variaciones</th>
-                            <th>Estado</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {productos.map(p => (
-                            <tr key={p.id} onClick={() => handleSelectProduct(p)} className={p.disponible ? '' : 'disabled'}>
-                                <td>{p.nombre}</td>
-                                <td>{p.categoria}</td>
-                                <td>
-                                    {p.variaciones && p.variaciones.length > 0
-                                        ? `${p.variaciones.length} Variaciones`
-                                        : (p.precio ? `$${parseFloat(p.precio).toFixed(2)}` : 'N/A')
-                                    }
-                                </td>
-                                <td>{p.disponible ? 'Disponible' : 'No Disponible'}</td>
+                
+                {/* ¡NUEVO! Envolvemos la tabla en el contenedor responsivo */}
+                <div className="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Categoría</th>
+                                <th>Precio Base / Variaciones</th>
+                                <th>Estado</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {productos.map(p => (
+                                <tr key={p.id} onClick={() => handleSelectProduct(p)} className={!p.disponible ? 'disabled' : ''}>
+                                    <td>{p.nombre}</td>
+                                    <td>{p.categoria}</td>
+                                    <td>
+                                        {p.variaciones && p.variaciones.length > 0
+                                            ? `${p.variaciones.length} Variaciones`
+                                            : (p.precio ? `$${parseFloat(p.precio).toFixed(2)}` : 'N/A')
+                                        }
+                                    </td>
+                                    <td>{p.disponible ? 'Disponible' : 'No Disponible'}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             </div>
             
             {selectedProduct && (
@@ -132,22 +123,17 @@ function ProductAdminPage() {
                     <form onSubmit={handleSubmit}>
                         <label>Nombre del Producto:</label>
                         <input name="nombre" value={selectedProduct.nombre} onChange={handleChange} required />
-                        
                         <label>Categoría:</label>
                         <input name="categoria" value={selectedProduct.categoria} onChange={handleChange} required placeholder="Ej: Hamburguesas, Pizzas..." />
-                        
                         <label className="checkbox-label">
                             <input type="checkbox" name="disponible" checked={selectedProduct.disponible} onChange={handleChange} />
                             Disponible
                         </label>
-
                         <div className="variation-section">
                             <h4>Precio Base y Variaciones</h4>
                             <p>Si un producto tiene variaciones, el precio base puede dejarse en blanco.</p>
-                            
                             <label>Precio Base:</label>
-                            <input type="number" step="0.01" name="precio" value={selectedProduct.precio || ''} onChange={handleChange} placeholder="Ej: 2.50 (para productos sin tamaño)" />
-                            
+                            <input type="number" step="0.01" name="precio" value={selectedProduct.precio || ''} onChange={handleChange} placeholder="Ej: 2.50" />
                             <hr/>
                             <h5>Variaciones (Tamaños)</h5>
                             {selectedProduct.variaciones && selectedProduct.variaciones.map((v, index) => (
@@ -159,7 +145,6 @@ function ProductAdminPage() {
                             ))}
                             <button type="button" className="add-variation-btn" onClick={addVariation}>Añadir Variación</button>
                         </div>
-                        
                         <div className="form-buttons">
                             <button type="submit">Guardar Cambios</button>
                             <button type="button" onClick={() => setSelectedProduct(null)}>Cancelar</button>
@@ -170,5 +155,4 @@ function ProductAdminPage() {
         </div>
     );
 }
-
 export default ProductAdminPage;

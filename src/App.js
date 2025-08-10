@@ -1,4 +1,5 @@
 // frontend/src/App.js
+
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
 
@@ -9,8 +10,6 @@ import ReportPage from './pages/ReportPage';
 import ProductAdminPage from './pages/ProductAdminPage';
 import OrderStatusPage from './pages/OrderStatusPage';
 import FinancePage from './pages/FinancePage';
-
-// --- ¡NUEVO! Importamos la imagen del logo ---
 import logo from './assets/logo-ilsapore.png'; 
 
 // Importación de Estilos
@@ -25,6 +24,7 @@ function PrivateRoute({ children }) {
   return isLoggedIn ? children : <Navigate to="/" />;
 }
 
+// --- COMPONENTE MainLayout (MODIFICADO) ---
 function MainLayout({ children }) {
   const navigate = useNavigate();
   const userRole = sessionStorage.getItem('userRole'); 
@@ -38,23 +38,27 @@ function MainLayout({ children }) {
   return (
     <div>
       <nav className="main-nav">
-        <div className="nav-links">
-          {/* --- ¡NUEVO! Añadimos la imagen del logo al inicio de la navegación --- */}
+        {/* ¡NUEVO! Contenedor para la cabecera (logo y botón) */}
+        <div className="nav-header">
           <img src={logo} alt="Logo Il Sapore" className="nav-logo" />
-
+          <button onClick={handleLogout}>Cerrar Sesión</button>
+        </div>
+        
+        {/* Los enlaces ahora están separados */}
+        <div className="nav-links">
           {userRole === 'admin' && <Link to="/pedidos">Tomar Pedido</Link>}
           <Link to="/estado-pedidos">Estado de Pedidos</Link>
           {userRole === 'admin' && <Link to="/productos">Gestionar Productos</Link>}
           {userRole === 'admin' && <Link to="/finanzas">Finanzas</Link>}
           {userRole === 'admin' && <Link to="/reportes">Reportes</Link>}
         </div>
-        <button onClick={handleLogout}>Cerrar Sesión</button>
       </nav>
       <main className="container">{children}</main>
     </div>
   );
 }
 
+// El resto del componente App no cambia
 function App() {
   return (
     <Router>
