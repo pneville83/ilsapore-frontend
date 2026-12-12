@@ -14,21 +14,16 @@ function LoginPage() {
     e.preventDefault();
     setError('');
     try {
-      // La llamada a la API ahora devuelve un objeto con { token, user }
-      const response = await api.login(username, password);
+      const data = await api.login(username, password);
 
-      // --- ¡CAMBIO CLAVE! Guardamos el token y la info del usuario en localStorage ---
-      // localStorage es persistente, a diferencia de sessionStorage.
-      localStorage.setItem('authToken', response.data.token);
-      localStorage.setItem('userInfo', JSON.stringify(response.data.user));
+      localStorage.setItem('fastToken', data.fastToken || '');
+      localStorage.setItem('authToken', data.token || '');
+      localStorage.setItem('userInfo', JSON.stringify(data.user));
 
-      // Redirección basada en el rol del usuario
-      const role = response.data.user.rol;
+      const role = data.user.rol;
       if (role === 'cocina') {
         navigate('/estado-pedidos');
-      } else if (role === 'mesero') {
-        navigate('/pedidos');
-      } else { // admin y superadmin
+      } else {
         navigate('/pedidos');
       }
     } catch (err) {

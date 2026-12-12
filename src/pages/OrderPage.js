@@ -17,6 +17,11 @@ function OrderPage() {
     // Estado para manejar múltiples pagos
     const [pagos, setPagos] = useState([{ forma_pago: 'Efectivo', monto: '' }]);
 
+    // Cliente (opcional)
+    const [clienteNombre, setClienteNombre] = useState('');
+    const [clienteWhatsapp, setClienteWhatsapp] = useState('');
+    const [clienteIdentificacion, setClienteIdentificacion] = useState('');
+
     // --- CONFIGURACIÓN DE OPCIONES DE DIRECCIÓN ---
     const mzOptions = useMemo(() => [
         'Aplicación', 
@@ -90,12 +95,12 @@ function OrderPage() {
         if (producto.variaciones && producto.variaciones.length > 0) {
             setProductoParaVariacion(producto);
         } else {
-            agregarAlCarrito({ cartId: producto.id.toString(), producto_id: producto.id, nombre: producto.nombre, precio_unitario: producto.precio, nombre_variacion: null });
+            agregarAlCarrito({ cartId: producto.id.toString(), producto_id: producto.id, nombre: producto.nombre, precio_unitario: producto.precio, nombre_variacion: null, variacion_id: null });
         }
     };
 
     const handleSelectVariation = (variacion) => {
-        agregarAlCarrito({ cartId: `${productoParaVariacion.id}-${variacion.id}`, producto_id: productoParaVariacion.id, nombre: productoParaVariacion.nombre, precio_unitario: variacion.precio, nombre_variacion: variacion.nombre_variacion });
+        agregarAlCarrito({ cartId: `${productoParaVariacion.id}-${variacion.id}`, producto_id: productoParaVariacion.id, nombre: productoParaVariacion.nombre, precio_unitario: variacion.precio, nombre_variacion: variacion.nombre_variacion, variacion_id: variacion.id });
         setProductoParaVariacion(null);
     };
 
@@ -109,6 +114,9 @@ function OrderPage() {
         setDireccionVilla('1');
         setObservaciones('');
         setPagos([{ forma_pago: 'Efectivo', monto: '' }]);
+        setClienteNombre('');
+        setClienteWhatsapp('');
+        setClienteIdentificacion('');
     };
 
     const handleGenerarPedido = async () => {
@@ -120,19 +128,25 @@ function OrderPage() {
         setSubmitMessage('');
 
         const pedido = {
-            productos: carrito.map(({ cartId, ...resto }) => resto), 
+            productos: carrito.map(({ cartId, nombre, precio_unitario, ...resto }) => resto),
             pagos: pagos.filter(p => parseFloat(p.monto) > 0),
             direccion_mz: direccionMz,
             direccion_villa: direccionVilla,
-            total: totalPedido,
             observaciones: observaciones,
+            cliente: {
+                nombre: clienteNombre || null,
+                whatsapp: clienteWhatsapp || null,
+                identificacion: clienteIdentificacion || null,
+            },
         };
+
         try {
-            await api.crearPedido(pedido);
-            setSubmitMessage('¡Pedido generado e impreso con éxito!');
+            const r = await api.crearPedido(pedido);
+            setSubmitMessage(`Pedido #${r.data.pedido_id} creado — $${r.data.total.toFixed(2)}`);
             resetForm();
         } catch (err) {
-            setSubmitMessage('Error al generar el pedido.');
+            const detalle = err.response?.data?.detail || 'Error al generar el pedido.';
+            setSubmitMessage(`Error: ${detalle}`);
         } finally {
             setIsSubmitting(false);
         }
@@ -196,7 +210,7 @@ function OrderPage() {
                                 <option value="Efectivo">Efectivo</option>
                                 <option value="Transferencia">Transferencia</option>
                                 <option value="Tarjeta">Tarjeta</option>
-                                <option value="Pedidos Ya">Pedidos Ya</option> {/* AÑADIDO */}
+                                <option value="Pedidos Ya">Pedidos Ya</option>
                             </select>
                             <input type="number" step="0.01" name="monto" value={pago.monto} onChange={e => handlePagoChange(index, e)} placeholder="Monto" />
                             {pagos.length > 1 && (<button onClick={() => removePago(index)}>×</button>)}
@@ -227,11 +241,31 @@ function OrderPage() {
                         ))}
                     </select>
 
+                    <h4>Cliente (opcional)</h4>
+                    <input
+                        placeholder="Nombre"
+                        value={clienteNombre}
+                        onChange={e => setClienteNombre(e.target.value)}
+                        style={{ width: '100%', marginBottom: '6px' }}
+                    />
+                    <input
+                        placeholder="WhatsApp (ej: 593964260691)"
+                        value={clienteWhatsapp}
+                        onChange={e => setClienteWhatsapp(e.target.value)}
+                        style={{ width: '100%', marginBottom: '6px' }}
+                    />
+                    <input
+                        placeholder="Cédula (solo si va a facturar)"
+                        value={clienteIdentificacion}
+                        onChange={e => setClienteIdentificacion(e.target.value)}
+                        style={{ width: '100%', marginBottom: '6px' }}
+                    />
+
                     <h4>Observaciones</h4>
                     <textarea value={observaciones} onChange={e => setObservaciones(e.target.value)} placeholder="Ej: sin cebolla o detalles de Pedidos Ya..." rows="3" />
                     
                     <button onClick={handleGenerarPedido} disabled={isSubmitting || carrito.length === 0} style={{ width: '100%', marginTop: '20px', padding: '15px' }}>
-                        {isSubmitting ? 'Generando...' : 'Generar e Imprimir Pedido'}
+                        {isSubmitting ? 'Generando...' : 'Generar Pedido'}
                     </button>
                     {submitMessage && <p style={{ textAlign: 'center', marginTop: '10px' }}>{submitMessage}</p>}
                 </div>
