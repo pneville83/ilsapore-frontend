@@ -24,6 +24,8 @@ function FinancePage() {
     const [descripcion, setDescripcion] = useState('');
     const [monto, setMonto] = useState('');
     const [cuenta, setCuenta] = useState('Efectivo');
+    const [tipoGasto, setTipoGasto] = useState('negocio');
+    const [refreshKey, setRefreshKey] = useState(0);
     const [editingTransaction, setEditingTransaction] = useState(null);
     const [startDate, setStartDate] = useState(null);
     const [endDate, setEndDate] = useState(null);
@@ -69,8 +71,11 @@ function FinancePage() {
                 api.getHistorialTransacciones(filtros)
             ]);
 
-            const saldosFusionados = { ...CUENTAS_BASE, ...saldosRes.data };
-            
+            const saldosFusionados = { ...CUENTAS_BASE };
+            Object.keys(saldosRes.data).forEach(k => {
+                saldosFusionados[k] = saldosRes.data[k];
+            });
+
             setSaldos(saldosFusionados);
             setHistorial(historialRes.data);
             setStatusMessage('');
@@ -92,20 +97,26 @@ function FinancePage() {
             return alert('Como Super Admin, por favor selecciona una ubicación para registrar el egreso.');
         }
         try {
-            // Se envía el `ubicacion_id` al crear la transacción
-            await api.crearTransaccion({ 
-                descripcion, 
-                monto, 
-                cuenta, 
-                tipo: 'Egreso',
-                ubicacion_id: selectedLocationId 
+            await api.crearGasto({
+                descripcion,
+                monto: parseFloat(monto),
+                tipo: tipoGasto,
+                metodo_pago: cuenta,
+                ubicacion_id: userRole === 'superadmin' ? parseInt(selectedLocationId, 10) : undefined,
             });
-            setStatusMessage('Egreso registrado con éxito.');
-            setDescripcion(''); setMonto('');
+
+            setStatusMessage(
+                tipoGasto === 'personal'
+                    ? 'Retiro personal registrado.'
+                    : 'Gasto del negocio registrado.'
+            );
+            setDescripcion('');
+            setMonto('');
             fetchData();
+            setRefreshKey(k => k + 1);
         } catch (error) { 
             console.error("Error al registrar egreso:", error);
-            setStatusMessage('Error al registrar el egreso.'); 
+            setStatusMessage(error.response?.data?.detail || 'Error al registrar el egreso.'); 
         }
     };
 
@@ -134,6 +145,7 @@ function FinancePage() {
                 await api.eliminarTransaccion(transaccion.id);
                 setStatusMessage('Operación realizada con éxito.');
                 fetchData();
+                setRefreshKey(k => k + 1);
             } catch (error) { setStatusMessage('Error al eliminar.'); }
         }
     };
@@ -174,7 +186,7 @@ function FinancePage() {
             )}
 
             <h1>Finanzas y Saldos de Cuentas</h1>
-            <ResumenDia />
+            <ResumenDia refreshKey={refreshKey} />
             <div className="finance-header">
                 {Object.keys(saldos).map(key => (
                     <div key={key} className="balance-card">
@@ -191,6 +203,11 @@ function FinancePage() {
                         <textarea value={descripcion} onChange={(e) => setDescripcion(e.target.value)} required rows="3" />
                         <label>Monto ($):</label>
                         <input type="number" step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} required />
+                        <label>Tipo de gasto:</label>
+                        <select value={tipoGasto} onChange={(e) => setTipoGasto(e.target.value)}>
+                            <option value="negocio">Del negocio</option>
+                            <option value="personal">Personal (retiro)</option>
+                        </select>
                         <label>Pagar desde:</label>
                         <select value={cuenta} onChange={(e) => setCuenta(e.target.value)}>
                             <option value="Efectivo">Efectivo</option>

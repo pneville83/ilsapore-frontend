@@ -15,7 +15,7 @@ function Card({ titulo, valor, detalle, destacado }) {
     );
 }
 
-function ResumenDia() {
+function ResumenDia({ refreshKey = 0 }) {
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
 
@@ -37,7 +37,7 @@ function ResumenDia() {
 
         cargar();
         return () => { activo = false; };
-    }, []);
+    }, [refreshKey]);
 
     if (error) return <div className="resumen-dia"><p>{error}</p></div>;
     if (!data) return <div className="resumen-dia"><p>Cargando resumen...</p></div>;
