@@ -2,6 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import api from '../services/api';
 import './OrderPage.css';
 
+// Etapas sugeridas en el selector. Agrega aquí si algún día hay más.
+const ETAPAS = ['Isabel', 'Guillermo'];
+
 function OrderPage() {
     // --- ESTADOS ---
     const [productos, setProductos] = useState([]);
@@ -10,6 +13,7 @@ function OrderPage() {
     const [productoParaVariacion, setProductoParaVariacion] = useState(null);
     const [direccionMz, setDireccionMz] = useState('1'); 
     const [direccionVilla, setDireccionVilla] = useState('1');
+    const [etapa, setEtapa] = useState('Isabel');
     const [observaciones, setObservaciones] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitMessage, setSubmitMessage] = useState('');
@@ -112,6 +116,7 @@ function OrderPage() {
         setCarrito([]);
         setDireccionMz('1');
         setDireccionVilla('1');
+        setEtapa('Isabel');
         setObservaciones('');
         setPagos([{ forma_pago: 'Efectivo', monto: '' }]);
         setClienteNombre('');
@@ -132,6 +137,7 @@ function OrderPage() {
             pagos: pagos.filter(p => parseFloat(p.monto) > 0),
             direccion_mz: direccionMz,
             direccion_villa: direccionVilla,
+            etapa: etapa,
             observaciones: observaciones,
             cliente: {
                 nombre: clienteNombre || null,
@@ -240,6 +246,18 @@ function OrderPage() {
                             <option key={opt} value={opt}>{opt}</option>
                         ))}
                     </select>
+
+                    <label>Etapa:</label>
+                    <input
+                        list="etapas-disponibles"
+                        value={etapa}
+                        onChange={e => setEtapa(e.target.value)}
+                        placeholder="Ej: Isabel"
+                        style={{ width: '100%', marginBottom: '10px' }}
+                    />
+                    <datalist id="etapas-disponibles">
+                        {ETAPAS.map(nombre => <option key={nombre} value={nombre} />)}
+                    </datalist>
 
                     <h4>Cliente (opcional)</h4>
                     <input
