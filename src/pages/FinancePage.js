@@ -5,6 +5,7 @@ import api from '../services/api';
 import DatePicker from 'react-datepicker';
 import './FinancePage.css';
 import ResumenDia from '../components/ResumenDia';
+import Liquidaciones from '../components/Liquidaciones';
 // Se importa la utilidad de sesión para leer el filtro de ubicación
 import { getLocationFilter } from '../utils/sessionUtils'; 
 
@@ -170,17 +171,18 @@ function FinancePage() {
         setCuentaFiltro('');
     };
 
-    // Traduce la etiqueta del selector al método interno
-    const metodoDeCuenta = (etiqueta) => {
-        if (etiqueta === 'Efectivo') return 'efectivo';
-        if (etiqueta === 'Transferencia') return 'transferencia';
-        if (etiqueta === 'Tarjeta') return 'tarjeta';
-        return 'pedidosya';
-    };
+    // Traduce la etiqueta del selector al método interno.
+    // Solo existen dos cajas: efectivo y banco (transferencia).
+    const metodoDeCuenta = (etiqueta) => (etiqueta === 'Efectivo' ? 'efectivo' : 'transferencia');
 
     const disponibleActual = saldosCaja
         ? (parseFloat(saldosCaja[metodoDeCuenta(cuenta)]) || 0)
         : null;
+
+    const refrescarTodo = () => {
+        fetchData();
+        setRefreshKey(k => k + 1);
+    };
 
     return (
         <div>
@@ -235,9 +237,7 @@ function FinancePage() {
                         <label>Pagar desde:</label>
                         <select value={cuenta} onChange={(e) => setCuenta(e.target.value)}>
                             <option value="Efectivo">Efectivo</option>
-                            <option value="Transferencia">Transferencia</option>
-                            <option value="Tarjeta">Tarjeta</option>
-                            <option value="Pedidos Ya">Pedidos Ya</option>
+                            <option value="Banco">Banco</option>
                         </select>
                         {disponibleActual !== null && (
                             <p style={{
@@ -303,6 +303,8 @@ function FinancePage() {
                     </div>
                 </div>
             </div>
+
+            <Liquidaciones onDone={refrescarTodo} />
         </div>
     );
 }
