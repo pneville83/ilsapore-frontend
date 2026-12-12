@@ -59,6 +59,7 @@ const api = {
     getProductosDisponibles: () => apiFast.get('/productos/disponibles'),
     getProductosTodos: () => apiFast.get('/productos/todos'),
     getUbicaciones: () => apiFast.get('/ubicaciones'),
+    getResumenDia: (filtros) => apiFast.get('/reportes/resumen', { params: filtros }),
 
     crearPedido: (pedidoData) => {
         const userInfo = leerUsuario();

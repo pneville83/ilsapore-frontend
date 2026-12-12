@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import DatePicker from 'react-datepicker';
 import './FinancePage.css';
+import ResumenDia from '../components/ResumenDia';
 // Se importa la utilidad de sesión para leer el filtro de ubicación
 import { getLocationFilter } from '../utils/sessionUtils'; 
 
@@ -173,6 +174,7 @@ function FinancePage() {
             )}
 
             <h1>Finanzas y Saldos de Cuentas</h1>
+            <ResumenDia />
             <div className="finance-header">
                 {Object.keys(saldos).map(key => (
                     <div key={key} className="balance-card">
