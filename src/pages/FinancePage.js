@@ -221,6 +221,9 @@ function FinancePage() {
                     </div>
                 ))}
             </div>
+
+            <Liquidaciones onDone={refrescarTodo} />
+
             <div className="finance-layout">
                 <div className="new-expense-panel">
                     <h2>Registrar Egreso/Gasto</h2>
@@ -303,8 +306,6 @@ function FinancePage() {
                     </div>
                 </div>
             </div>
-
-            <Liquidaciones onDone={refrescarTodo} />
         </div>
     );
 }

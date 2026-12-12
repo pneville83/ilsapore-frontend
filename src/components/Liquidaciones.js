@@ -25,7 +25,7 @@ function Liquidaciones({ onDone }) {
                 comisiones: num(comisiones),
                 devoluciones: num(devoluciones),
             });
-            setMensaje(`${r.data.mensaje} (bruto $${num(bruto).toFixed(2)}, neto $${neto.toFixed(2)})`);
+            setMensaje(r.data.mensaje);
             setBruto('');
             setComisiones('');
             setDevoluciones('');
@@ -37,34 +37,74 @@ function Liquidaciones({ onDone }) {
         }
     };
 
+    const inputStyle = {
+        width: '100%',
+        padding: '8px',
+        marginBottom: '8px',
+        boxSizing: 'border-box',
+    };
+
     return (
-        <div className="new-expense-panel" style={{ marginTop: '20px' }}>
-            <h2>Liquidar tarjeta / Pedidos Ya</h2>
-            <form onSubmit={handleSubmit}>
+        <div style={{
+            marginTop: '24px',
+            padding: '16px',
+            border: '1px solid #ddd',
+            borderRadius: '8px',
+            background: '#fafafa',
+        }}>
+            <h2 style={{ marginTop: 0 }}>Liquidar tarjeta / Pedidos Ya</h2>
+            <p style={{ fontSize: '0.85rem', color: '#666', marginTop: 0 }}>
+                Mueve al banco el dinero cobrado por tarjeta o por la plataforma.
+                Las comisiones y devoluciones se registran como gasto del negocio.
+            </p>
+
+            <form onSubmit={handleSubmit} style={{ maxWidth: '420px' }}>
                 <label>Origen:</label>
-                <select value={origen} onChange={(e) => setOrigen(e.target.value)}>
+                <select value={origen} onChange={(e) => setOrigen(e.target.value)} style={inputStyle}>
                     <option value="tarjeta">Tarjeta (Payphone)</option>
                     <option value="pedidosya">Pedidos Ya</option>
                 </select>
 
                 <label>Monto bruto recibido ($):</label>
-                <input type="number" step="0.01" value={bruto} onChange={(e) => setBruto(e.target.value)} required />
+                <input
+                    type="number"
+                    step="0.01"
+                    value={bruto}
+                    onChange={(e) => setBruto(e.target.value)}
+                    required
+                    style={inputStyle}
+                />
 
                 <label>Comisiones ($):</label>
-                <input type="number" step="0.01" value={comisiones} onChange={(e) => setComisiones(e.target.value)} />
+                <input
+                    type="number"
+                    step="0.01"
+                    value={comisiones}
+                    onChange={(e) => setComisiones(e.target.value)}
+                    style={inputStyle}
+                />
 
                 <label>Devoluciones ($):</label>
-                <input type="number" step="0.01" value={devoluciones} onChange={(e) => setDevoluciones(e.target.value)} />
+                <input
+                    type="number"
+                    step="0.01"
+                    value={devoluciones}
+                    onChange={(e) => setDevoluciones(e.target.value)}
+                    style={inputStyle}
+                />
 
-                <p style={{ margin: '8px 0', fontWeight: 600 }}>
+                <p style={{ margin: '10px 0', fontWeight: 700, fontSize: '1.05rem' }}>
                     Neto al banco: ${neto.toFixed(2)}
                 </p>
 
-                <button type="submit" disabled={enviando} style={{ width: '100%' }}>
+                <button type="submit" disabled={enviando} style={{ width: '100%', padding: '10px' }}>
                     {enviando ? 'Liquidando...' : 'Registrar liquidación'}
                 </button>
             </form>
-            {mensaje && <p className="status-message">{mensaje}</p>}
+
+            {mensaje && (
+                <p style={{ marginTop: '10px', fontWeight: 600 }}>{mensaje}</p>
+            )}
         </div>
     );
 }
