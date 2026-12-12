@@ -19,6 +19,7 @@ function FinancePage() {
 
     // --- Estados del componente ---
     const [saldos, setSaldos] = useState(CUENTAS_BASE);
+    const [saldosCaja, setSaldosCaja] = useState(null);
     const [historial, setHistorial] = useState([]);
     const [statusMessage, setStatusMessage] = useState('');
     const [descripcion, setDescripcion] = useState('');
@@ -41,6 +42,7 @@ function FinancePage() {
         // Si es superadmin y no ha elegido local, muestra un mensaje y no carga datos.
         if (userRole === 'superadmin' && !selectedLocationId) {
             setSaldos(CUENTAS_BASE);
+            setSaldosCaja(null);
             setHistorial([]);
             setStatusMessage('Por favor, selecciona una ubicación para ver los datos.');
             return;
@@ -78,6 +80,16 @@ function FinancePage() {
 
             setSaldos(saldosFusionados);
             setHistorial(historialRes.data);
+
+            // Saldo real disponible por método (para validar antes de gastar)
+            try {
+                const cajaRes = await api.getSaldosCaja();
+                setSaldosCaja(cajaRes.data.saldos);
+            } catch (e) {
+                console.warn('No se pudo cargar el saldo de caja:', e.message);
+                setSaldosCaja(null);
+            }
+
             setStatusMessage('');
         } catch (error) { 
             console.error("Error al cargar datos financieros:", error);
@@ -158,6 +170,18 @@ function FinancePage() {
         setCuentaFiltro('');
     };
 
+    // Traduce la etiqueta del selector al método interno
+    const metodoDeCuenta = (etiqueta) => {
+        if (etiqueta === 'Efectivo') return 'efectivo';
+        if (etiqueta === 'Transferencia') return 'transferencia';
+        if (etiqueta === 'Tarjeta') return 'tarjeta';
+        return 'pedidosya';
+    };
+
+    const disponibleActual = saldosCaja
+        ? (parseFloat(saldosCaja[metodoDeCuenta(cuenta)]) || 0)
+        : null;
+
     return (
         <div>
             {editingTransaction && (
@@ -215,6 +239,15 @@ function FinancePage() {
                             <option value="Tarjeta">Tarjeta</option>
                             <option value="Pedidos Ya">Pedidos Ya</option>
                         </select>
+                        {disponibleActual !== null && (
+                            <p style={{
+                                fontSize: '0.85rem',
+                                margin: '2px 0 8px',
+                                color: disponibleActual > 0 ? '#2e7d32' : '#c62828',
+                            }}>
+                                Disponible en {cuenta}: <strong>{formatCurrency(disponibleActual)}</strong>
+                            </p>
+                        )}
                         <button type="submit" style={{width: '100%', marginTop: '10px'}}>Guardar Egreso</button>
                     </form>
                     {statusMessage && <p className="status-message">{statusMessage}</p>}
