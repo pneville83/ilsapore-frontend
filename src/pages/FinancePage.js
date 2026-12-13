@@ -7,6 +7,7 @@ import './FinancePage.css';
 import ResumenDia from '../components/ResumenDia';
 import Liquidaciones from '../components/Liquidaciones';
 import RegistrarCompra from '../components/RegistrarCompra';
+import AporteEfectivo from '../components/AporteEfectivo';
 // Se importa la utilidad de sesión para leer el filtro de ubicación
 import { getLocationFilter } from '../utils/sessionUtils'; 
 
@@ -225,6 +226,9 @@ function FinancePage() {
             )}
 
             <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+                <div style={{ flex: '1 1 380px' }}>
+                    <AporteEfectivo onDone={refrescarTodo} />
+                </div>
                 <div style={{ flex: '1 1 380px' }}>
                     <Liquidaciones onDone={refrescarTodo} />
                 </div>
