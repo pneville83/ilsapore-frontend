@@ -104,19 +104,19 @@ function FinancePage() {
     const handleEdit = (transaccion) => { setEditingTransaction({ ...transaccion }); };
 
     const handleUpdate = async (e) => {
-        e.preventDefault();
+        if (e && e.preventDefault) e.preventDefault();
         try {
             await api.actualizarTransaccion(editingTransaction.id, {
                 descripcion: editingTransaction.descripcion,
                 monto: editingTransaction.monto,
                 cuenta: editingTransaction.cuenta,
             });
-            setStatusMessage('Transacción actualizada.');
+            setStatusMessage('Movimiento actualizado.');
             setStatusTipo('ok');
             setEditingTransaction(null);
             refrescarTodo();
         } catch (error) {
-            setStatusMessage('Error al actualizar la transacción.');
+            setStatusMessage('Error al actualizar el movimiento.');
             setStatusTipo('error');
         }
     };
@@ -267,26 +267,22 @@ function FinancePage() {
                             <p>Pagos, liquidaciones y ajustes.</p>
                         </div>
                         <div className="ui-row">
-                            <div>
-                                <DatePicker
-                                    selected={startDate}
-                                    onChange={date => setStartDate(date)}
-                                    isClearable
-                                    placeholderText="Desde"
-                                    dateFormat="dd/MM/yyyy"
-                                    className="ui-input"
-                                />
-                            </div>
-                            <div>
-                                <DatePicker
-                                    selected={endDate}
-                                    onChange={date => setEndDate(date)}
-                                    isClearable
-                                    placeholderText="Hasta"
-                                    dateFormat="dd/MM/yyyy"
-                                    className="ui-input"
-                                />
-                            </div>
+                            <DatePicker
+                                selected={startDate}
+                                onChange={date => setStartDate(date)}
+                                isClearable
+                                placeholderText="Desde"
+                                dateFormat="dd/MM/yyyy"
+                                className="ui-input"
+                            />
+                            <DatePicker
+                                selected={endDate}
+                                onChange={date => setEndDate(date)}
+                                isClearable
+                                placeholderText="Hasta"
+                                dateFormat="dd/MM/yyyy"
+                                className="ui-input"
+                            />
                             <select className="ui-select" value={cuentaFiltro} onChange={e => setCuentaFiltro(e.target.value)}>
                                 <option value="">Todas</option>
                                 <option value="Efectivo">Efectivo</option>
@@ -327,14 +323,21 @@ function FinancePage() {
                                                 {t.productos && t.productos.length > 0 && (
                                                     <div className="ui-kpi-hint" style={{ marginTop: 4 }}>
                                                         {t.productos.map((p, i) => (
-                                                            <span key={i}>{p.cantidad}x {p.nombre}{p.nombre_variacion ? ` (${p.nombre_variacion})` : ''}{i < t.productos.length - 1 ? ' · ' : ''}</span>
+                                                            <span key={i}>
+                                                                {p.cantidad}x {p.nombre}
+                                                                {p.nombre_variacion ? ` (${p.nombre_variacion})` : ''}
+                                                                {i < t.productos.length - 1 ? ' · ' : ''}
+                                                            </span>
                                                         ))}
                                                     </div>
                                                 )}
                                             </td>
                                             <td><span className="ui-badge">{t.cuenta}</span></td>
-                                            <td className={`is-right is-mono`}>
-                                                <span className={t.tipo === 'Ingreso' ? 'ui-kpi-value is-positive' : 'ui-kpi-value is-negative'} style={{ fontSize: '0.92rem' }}>
+                                            <td className="is-right is-mono">
+                                                <span
+                                                    className={t.tipo === 'Ingreso' ? 'ui-kpi-value is-positive' : 'ui-kpi-value is-negative'}
+                                                    style={{ fontSize: '0.92rem' }}
+                                                >
                                                     {t.tipo === 'Ingreso' ? '+' : '−'} {formatCurrency(t.monto)}
                                                 </span>
                                             </td>
@@ -354,53 +357,57 @@ function FinancePage() {
             </div>
 
             {editingTransaction && (
-                <div className="edit-modal-overlay">
-                    <div className="edit-modal">
-                        <h2>Editar movimiento #{editingTransaction.id}</h2>
-                        <form className="ui-form" onSubmit={handleUpdate}>
-                            <div className="ui-field">
-                                <label>Descripción</label>
-                                <textarea
-                                    className="ui-textarea"
-                                    value={editingTransaction.descripcion}
-                                    onChange={(e) => setEditingTransaction({ ...editingTransaction, descripcion: e.target.value })}
-                                    required
-                                    disabled={editingTransaction.tipo === 'Ingreso'}
-                                />
-                            </div>
-                            <div className="ui-field">
-                                <label>Monto ($)</label>
-                                <input
-                                    className="ui-input"
-                                    type="number"
-                                    step="0.01"
-                                    value={editingTransaction.monto}
-                                    onChange={(e) => setEditingTransaction({ ...editingTransaction, monto: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className="ui-field">
-                                <label>Cuenta</label>
-                                <select
-                                    className="ui-select"
-                                    value={editingTransaction.cuenta}
-                                    onChange={(e) => setEditingTransaction({ ...editingTransaction, cuenta: e.target.value })}
-                                >
-                                    <option value="Efectivo">Efectivo</option>
-                                    <option value="Transferencia">Transferencia</option>
-                                    <option value="Tarjeta">Tarjeta</option>
-                                    <option value="Pedidos Ya">Pedidos Ya</option>
-                                </select>
-                            </div>
-                            <div className="ui-row" style={{ justifyContent: 'flex-end' }}>
-                                <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setEditingTransaction(null)}>
-                                    Cancelar
-                                </button>
-                                <button type="submit" className="ui-btn ui-btn-primary">
-                                    Guardar cambios
-                                </button>
-                            </div>
-                        </form>
+                <div className="ui-modal-overlay">
+                    <div className="ui-modal">
+                        <div className="ui-modal-head">
+                            <h2>Editar movimiento #{editingTransaction.id}</h2>
+                        </div>
+                        <div className="ui-modal-body">
+                            <form className="ui-form" onSubmit={handleUpdate}>
+                                <div className="ui-field">
+                                    <label>Descripción</label>
+                                    <textarea
+                                        className="ui-textarea"
+                                        value={editingTransaction.descripcion}
+                                        onChange={(e) => setEditingTransaction({ ...editingTransaction, descripcion: e.target.value })}
+                                        required
+                                        disabled={editingTransaction.tipo === 'Ingreso'}
+                                    />
+                                </div>
+                                <div className="ui-field">
+                                    <label>Monto ($)</label>
+                                    <input
+                                        className="ui-input"
+                                        type="number"
+                                        step="0.01"
+                                        value={editingTransaction.monto}
+                                        onChange={(e) => setEditingTransaction({ ...editingTransaction, monto: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div className="ui-field">
+                                    <label>Cuenta</label>
+                                    <select
+                                        className="ui-select"
+                                        value={editingTransaction.cuenta}
+                                        onChange={(e) => setEditingTransaction({ ...editingTransaction, cuenta: e.target.value })}
+                                    >
+                                        <option value="Efectivo">Efectivo</option>
+                                        <option value="Transferencia">Transferencia</option>
+                                        <option value="Tarjeta">Tarjeta</option>
+                                        <option value="Pedidos Ya">Pedidos Ya</option>
+                                    </select>
+                                </div>
+                                <div className="ui-row" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
+                                    <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setEditingTransaction(null)}>
+                                        Cancelar
+                                    </button>
+                                    <button type="submit" className="ui-btn ui-btn-primary">
+                                        Guardar cambios
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
                 </div>
             )}

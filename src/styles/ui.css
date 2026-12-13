@@ -449,3 +449,49 @@
   color: var(--ui-text-soft);
   white-space: nowrap;
 }
+
+/* ---------- Modal ---------- */
+
+.ui-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ui-s4);
+  z-index: 200;
+}
+
+.ui-modal {
+  width: 100%;
+  max-width: 480px;
+  background: var(--ui-surface);
+  border-radius: var(--ui-radius-lg);
+  box-shadow: var(--ui-shadow-lg);
+  overflow: hidden;
+}
+
+.ui-modal-head {
+  padding: var(--ui-s4) var(--ui-s5);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.ui-modal-head h2 {
+  margin: 0;
+  font-size: var(--ui-fs-lg);
+  font-weight: 600;
+}
+
+.ui-modal-body {
+  padding: var(--ui-s5);
+}
+
+.ui-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ui-s2);
+  padding: var(--ui-s4) var(--ui-s5);
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+}
