@@ -16,6 +16,7 @@ import ProductAdminPage from './pages/ProductAdminPage';
 import OrderStatusPage from './pages/OrderStatusPage';
 import FinancePage from './pages/FinancePage';
 import logo from './assets/logo-ilsapore.png';
+import ConfiguracionFacturacion from './pages/ConfiguracionFacturacion';
 
 // Importación de Estilos
 import './App.css'; 
@@ -153,6 +154,7 @@ function MainLayout({ children }) {
                     <Link to="/finanzas">Finanzas</Link>
                     <Link to="/reportes">Reportes</Link>
                     <Link to="/facturacion">Facturación</Link>
+                    {userRole === 'superadmin' && (<Link to="/configuracion">Configuración</Link>)}
                 </>
             )}
         </div>
@@ -192,6 +194,7 @@ function App() {
           <Route path="/finanzas" element={<PrivateRoute><MainLayout><FinancePage /></MainLayout></PrivateRoute>} />
           <Route path="/reportes" element={<PrivateRoute><MainLayout><ReportPage /></MainLayout></PrivateRoute>} />
           <Route path="/facturacion" element={<PrivateRoute><MainLayout><FacturacionPage /></MainLayout></PrivateRoute>} />
+          <Route path="/configuracion" element={<PrivateRoute><MainLayout><ConfiguracionFacturacion /></MainLayout></PrivateRoute>} />
         </Routes>
       </div>
     </Router>

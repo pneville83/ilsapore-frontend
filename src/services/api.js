@@ -73,6 +73,11 @@ const api = {
     facturarLote: (data) => apiFast.post('/facturas/lote', data),
     getFacturas: (params) => apiFast.get('/facturas', { params }),
     getConfigFacturacion: () => apiFast.get('/config/facturacion'),
+    actualizarConfigFacturacion: (data) => apiFast.put('/config/facturacion', data),
+    getCertificadoConfig: () => apiFast.get('/config/certificado'),
+    subirCertificado: (data) => apiFast.post('/config/certificado', data),
+    getSecuenciales: () => apiFast.get('/config/secuenciales'),
+    fijarSecuencial: (data) => apiFast.put('/config/secuenciales', data),
 
     crearPedido: (pedidoData) => {
         const userInfo = leerUsuario();
