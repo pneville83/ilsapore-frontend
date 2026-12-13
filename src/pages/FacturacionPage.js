@@ -27,6 +27,7 @@ function FacturacionPage() {
     const [mensaje, setMensaje] = useState('');
     const [esError, setEsError] = useState(false);
     const [cargando, setCargando] = useState(false);
+    const [procesando, setProcesando] = useState(null);
     const [modal, setModal] = useState(null);
     const [form, setForm] = useState({ tipo: 'cedula', identificacion: '', nombre: '', email: '' });
 
@@ -72,24 +73,51 @@ function FacturacionPage() {
 
     const facturarSeleccion = async () => {
         if (seleccion.length === 0) return;
+        const total = seleccion.length;
         const ok = window.confirm(
-            `¿Facturar ${seleccion.length} pedido(s) como CONSUMIDOR FINAL?\n\n` +
+            `¿Facturar ${total} pedido(s) como CONSUMIDOR FINAL?\n\n` +
             `La fecha de la factura será la de hoy (${isoDia(new Date())}).`
         );
         if (!ok) return;
 
-        setCargando(true);
-        try {
-            const r = await api.facturarLote({ pedido_ids: seleccion });
-            setMensaje(r.data.mensaje || 'Facturas emitidas.');
-            setEsError(false);
-            await cargar();
-        } catch (e) {
-            setMensaje(e.response?.data?.detail || 'Error al facturar el lote.');
-            setEsError(true);
-        } finally {
-            setCargando(false);
+        const resultados = [];
+        setMensaje('');
+        setEsError(false);
+
+        for (let i = 0; i < seleccion.length; i++) {
+            const pedidoId = seleccion[i];
+            setProcesando({
+                titulo: `Emitiendo factura ${i + 1} de ${total}...`,
+                detalle: `Pedido #${pedidoId} · no cierres esta ventana`,
+            });
+            try {
+                const r = await api.emitirFactura(pedidoId, { tipo_identificacion: 'consumidor_final' });
+                resultados.push({ pedidoId, ok: true, numero: r.data.numero });
+            } catch (err) {
+                resultados.push({
+                    pedidoId,
+                    ok: false,
+                    error: err.response?.data?.detail || 'Error desconocido',
+                });
+            }
         }
+
+        setProcesando(null);
+
+        const bien = resultados.filter(r => r.ok).length;
+        const mal = resultados.length - bien;
+        const detalleErrores = resultados
+            .filter(r => !r.ok)
+            .map(r => `#${r.pedidoId}: ${r.error}`)
+            .join(' | ');
+
+        setMensaje(
+            mal === 0
+                ? `${bien} factura(s) emitidas y autorizadas.`
+                : `${bien} emitidas, ${mal} con error. ${detalleErrores}`
+        );
+        setEsError(mal > 0);
+        await cargar();
     };
 
     const abrirModal = (pedido) => {
@@ -105,7 +133,12 @@ function FacturacionPage() {
             setEsError(true);
             return;
         }
-        setCargando(true);
+
+        setProcesando({
+            titulo: 'Emitiendo factura...',
+            detalle: `Pedido #${modal.pedido_id} · no cierres esta ventana`,
+        });
+
         try {
             const r = await api.emitirFactura(modal.pedido_id, {
                 tipo_identificacion: form.tipo,
@@ -121,7 +154,7 @@ function FacturacionPage() {
             setMensaje(err.response?.data?.detail || 'Error al emitir la factura.');
             setEsError(true);
         } finally {
-            setCargando(false);
+            setProcesando(null);
         }
     };
 
@@ -149,7 +182,12 @@ function FacturacionPage() {
                         <p>{pendientes.length} pedido(s) sin comprobante</p>
                     </div>
                     <div className="ui-row">
-                        <select className="ui-select" value={filtro} onChange={e => setFiltro(e.target.value)}>
+                        <select
+                            className="ui-select"
+                            value={filtro}
+                            onChange={e => setFiltro(e.target.value)}
+                            disabled={!!procesando}
+                        >
                             <option value="hoy">Hoy</option>
                             <option value="semana">Últimos 7 días</option>
                             <option value="todas">Todos los pendientes</option>
@@ -157,7 +195,7 @@ function FacturacionPage() {
                         <button
                             className="ui-btn ui-btn-secondary ui-btn-sm"
                             onClick={alternarTodos}
-                            disabled={pendientes.length === 0}
+                            disabled={pendientes.length === 0 || !!procesando}
                         >
                             {seleccion.length === pendientes.length && pendientes.length > 0
                                 ? 'Quitar selección'
@@ -166,9 +204,9 @@ function FacturacionPage() {
                         <button
                             className="ui-btn ui-btn-primary ui-btn-sm"
                             onClick={facturarSeleccion}
-                            disabled={seleccion.length === 0 || cargando}
+                            disabled={seleccion.length === 0 || !!procesando || cargando}
                         >
-                            Facturar {seleccion.length > 0 ? `(${seleccion.length})` : ''}
+                            {procesando ? 'Facturando...' : `Facturar ${seleccion.length > 0 ? `(${seleccion.length})` : ''}`}
                         </button>
                     </div>
                 </div>
@@ -187,12 +225,19 @@ function FacturacionPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {pendientes.length === 0 ? (
+                            {cargando ? (
                                 <tr>
                                     <td colSpan="7">
-                                        <div className="ui-empty">
-                                            {cargando ? 'Cargando...' : 'No hay pedidos pendientes de facturar.'}
+                                        <div className="ui-inline-loading">
+                                            <div className="ui-spinner" />
+                                            <span>Cargando pedidos pendientes...</span>
                                         </div>
+                                    </td>
+                                </tr>
+                            ) : pendientes.length === 0 ? (
+                                <tr>
+                                    <td colSpan="7">
+                                        <div className="ui-empty">No hay pedidos pendientes de facturar.</div>
                                     </td>
                                 </tr>
                             ) : (
@@ -203,6 +248,7 @@ function FacturacionPage() {
                                                 type="checkbox"
                                                 checked={seleccion.includes(p.pedido_id)}
                                                 onChange={() => alternar(p.pedido_id)}
+                                                disabled={!!procesando}
                                             />
                                         </td>
                                         <td>
@@ -221,6 +267,7 @@ function FacturacionPage() {
                                             <button
                                                 className="ui-btn ui-btn-secondary ui-btn-sm"
                                                 onClick={() => abrirModal(p)}
+                                                disabled={!!procesando}
                                             >
                                                 Con datos
                                             </button>
@@ -282,6 +329,18 @@ function FacturacionPage() {
                 </div>
             </section>
 
+            {procesando && (
+                <div className="ui-overlay">
+                    <div className="ui-overlay-box">
+                        <div className="ui-spinner lg" />
+                        <div className="ui-overlay-text">
+                            <strong>{procesando.titulo}</strong>
+                            <span>{procesando.detalle}</span>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {modal && (
                 <div className="ui-modal-overlay">
                     <div className="ui-modal">
@@ -333,8 +392,8 @@ function FacturacionPage() {
                                     <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setModal(null)}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="ui-btn ui-btn-primary" disabled={cargando}>
-                                        {cargando ? 'Emitiendo...' : 'Emitir factura'}
+                                    <button type="submit" className="ui-btn ui-btn-primary" disabled={!!procesando}>
+                                        {procesando ? 'Emitiendo...' : 'Emitir factura'}
                                     </button>
                                 </div>
                             </form>
