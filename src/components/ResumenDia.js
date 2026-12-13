@@ -1,16 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import { getLocationFilter } from '../utils/sessionUtils';
-import './ResumenDia.css';
 
 const money = (v) => `$${(parseFloat(v) || 0).toFixed(2)}`;
 
-function Card({ titulo, valor, detalle, destacado }) {
+function Kpi({ label, value, hint, tone }) {
+    const claseValor = tone === 'danger' ? 'is-negative' : tone === 'success' ? 'is-positive' : '';
+    const claseCaja = tone === 'accent' ? 'is-accent' : tone === 'success' ? 'is-success' : tone === 'danger' ? 'is-danger' : '';
     return (
-        <div className={`resumen-card ${destacado ? 'destacado' : ''}`}>
-            <span className="titulo">{titulo}</span>
-            <span className="valor">{valor}</span>
-            {detalle && <span className="detalle">{detalle}</span>}
+        <div className={`ui-kpi ${claseCaja}`}>
+            <span className="ui-kpi-label">{label}</span>
+            <span className={`ui-kpi-value ${claseValor}`}>{value}</span>
+            {hint && <span className="ui-kpi-hint">{hint}</span>}
         </div>
     );
 }
@@ -27,9 +28,8 @@ function ResumenDia({ refreshKey = 0 }) {
                 const params = {};
                 const filtro = getLocationFilter();
                 if (filtro) params.ubicacion_id = parseInt(filtro, 10);
-
                 const r = await api.getResumenDia(params);
-                if (activo) setData(r.data);
+                if (activo) { setData(r.data); setError(''); }
             } catch (e) {
                 if (activo) setError(e.response?.data?.detail || 'No se pudo cargar el resumen del día.');
             }
@@ -39,47 +39,82 @@ function ResumenDia({ refreshKey = 0 }) {
         return () => { activo = false; };
     }, [refreshKey]);
 
-    if (error) return <div className="resumen-dia"><p>{error}</p></div>;
-    if (!data) return <div className="resumen-dia"><p>Cargando resumen...</p></div>;
+    if (error) {
+        return (
+            <section className="ui-section">
+                <div className="ui-section-body tight">
+                    <p className="ui-msg is-error">{error}</p>
+                </div>
+            </section>
+        );
+    }
+
+    if (!data) {
+        return (
+            <section className="ui-section">
+                <div className="ui-section-body tight">
+                    <p className="ui-msg">Cargando resumen del día...</p>
+                </div>
+            </section>
+        );
+    }
 
     const gastos = data.gastos || {};
     const metodos = data.por_metodo || [];
+    const neta = data.ganancia_neta;
 
     return (
-        <div className="resumen-dia">
-            <h2>
-                Resumen de hoy — {data.fecha}
-                {data.todas_las_sedes ? ' (todas las sedes)' : ''}
-            </h2>
-
-            <div className="resumen-grid">
-                <Card
-                    titulo="Ventas"
-                    valor={money(data.ventas.total)}
-                    detalle={`${data.ventas.pedidos} pedidos · ticket ${money(data.ventas.ticket_promedio)}`}
-                />
-                <Card titulo="Costo de productos" valor={money(data.costo_productos)} />
-                <Card titulo="Ganancia bruta" valor={money(data.ganancia_bruta)} destacado />
-                <Card titulo="Gastos del negocio" valor={money(gastos.negocio)} />
-                <Card titulo="Compras" valor={money(data.compras)} />
-                <Card titulo="Ganancia neta" valor={money(data.ganancia_neta)} destacado />
-                <Card titulo="Caja del día" valor={money(data.caja_del_dia)} />
-                <Card titulo="Por cobrar (plataformas)" valor={money(data.por_cobrar_plataformas)} />
-                <Card titulo="Retiros personales" valor={money(gastos.personal)} />
+        <section className="ui-section">
+            <div className="ui-section-head">
+                <div>
+                    <h2>Resumen de hoy</h2>
+                    <p>
+                        {data.fecha}
+                        {data.todas_las_sedes ? ' · todas las sedes' : ''}
+                    </p>
+                </div>
+                <span className="ui-badge">{data.ventas.pedidos} pedidos</span>
             </div>
 
-            {metodos.length > 0 && (
-                <div className="resumen-metodos">
-                    <h3>Cobros por método</h3>
-                    {metodos.map(m => (
-                        <div key={m.tipo} className="metodo-row">
-                            <span>{m.tipo}{m.es_caja ? '' : ' (por cobrar)'}</span>
-                            <strong>{money(m.monto)}</strong>
-                        </div>
-                    ))}
+            <div className="ui-section-body">
+                <div className="ui-grid ui-grid-kpi">
+                    <Kpi
+                        label="Ventas"
+                        value={money(data.ventas.total)}
+                        hint={`ticket ${money(data.ventas.ticket_promedio)}`}
+                        tone="accent"
+                    />
+                    <Kpi label="Costo de productos" value={money(data.costo_productos)} />
+                    <Kpi label="Ganancia bruta" value={money(data.ganancia_bruta)} />
+                    <Kpi label="Gastos del negocio" value={money(gastos.negocio)} />
+                    <Kpi label="Compras" value={money(data.compras)} />
+                    <Kpi
+                        label="Ganancia neta"
+                        value={money(neta)}
+                        tone={neta < 0 ? 'danger' : 'success'}
+                    />
+                    <Kpi label="Caja del día" value={money(data.caja_del_dia)} />
+                    <Kpi label="Por cobrar" value={money(data.por_cobrar_plataformas)} />
+                    <Kpi label="Retiros personales" value={money(gastos.personal)} />
                 </div>
-            )}
-        </div>
+
+                {metodos.length > 0 && (
+                    <>
+                        <hr className="ui-divider" />
+                        <div className="ui-row" style={{ justifyContent: 'space-between' }}>
+                            <strong style={{ fontSize: '0.9rem' }}>Cobros por método</strong>
+                            <div className="ui-row">
+                                {metodos.map(m => (
+                                    <span key={m.tipo} className={`ui-badge ${m.es_caja ? 'is-success' : 'is-warning'}`}>
+                                        {m.tipo}: {money(m.monto)}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    </>
+                )}
+            </div>
+        </section>
     );
 }
 
