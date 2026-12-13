@@ -6,6 +6,7 @@ import DatePicker from 'react-datepicker';
 import './FinancePage.css';
 import ResumenDia from '../components/ResumenDia';
 import Liquidaciones from '../components/Liquidaciones';
+import RegistrarCompra from '../components/RegistrarCompra';
 // Se importa la utilidad de sesión para leer el filtro de ubicación
 import { getLocationFilter } from '../utils/sessionUtils'; 
 
@@ -222,7 +223,14 @@ function FinancePage() {
                 ))}
             </div>
 
-            <Liquidaciones onDone={refrescarTodo} />
+            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+                <div style={{ flex: '1 1 380px' }}>
+                    <Liquidaciones onDone={refrescarTodo} />
+                </div>
+                <div style={{ flex: '1 1 380px' }}>
+                    <RegistrarCompra onDone={refrescarTodo} />
+                </div>
+            </div>
 
             <div className="finance-layout">
                 <div className="new-expense-panel">
