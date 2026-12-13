@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import * as XLSX from 'xlsx';
 import api from '../services/api';
 import { getLocationFilter } from '../utils/sessionUtils';
 
@@ -88,6 +89,69 @@ function DashboardPeriodo() {
 
     useEffect(() => { cargar(); }, [cargar]);
 
+    const exportar = () => {
+        if (!data) return;
+
+        const wb = XLSX.utils.book_new();
+
+        const resumen = [
+            { Concepto: 'Desde', Valor: data.rango.desde },
+            { Concepto: 'Hasta', Valor: data.rango.hasta },
+            { Concepto: 'Pedidos', Valor: data.ventas.pedidos },
+            { Concepto: 'Ventas', Valor: data.ventas.total },
+            { Concepto: 'Ticket promedio', Valor: data.ventas.ticket_promedio },
+            { Concepto: 'Costo de productos', Valor: data.rentabilidad.costo_productos },
+            { Concepto: 'Ganancia bruta', Valor: data.rentabilidad.ganancia_bruta },
+            { Concepto: 'Margen bruto %', Valor: data.rentabilidad.margen_bruto_pct },
+            { Concepto: 'Gastos del negocio', Valor: data.rentabilidad.gastos_negocio },
+            { Concepto: 'Compras', Valor: data.rentabilidad.compras },
+            { Concepto: 'Ganancia neta', Valor: data.rentabilidad.ganancia_neta },
+            { Concepto: 'Margen neto %', Valor: data.rentabilidad.margen_neto_pct },
+            { Concepto: 'Retiros personales', Valor: data.retiros_personales },
+            { Concepto: 'Caja del período', Valor: data.caja.caja_periodo },
+            { Concepto: 'Por cobrar plataformas', Valor: data.caja.por_cobrar_plataformas },
+        ];
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumen), 'Resumen');
+
+        if (data.productos && data.productos.length) {
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(
+                data.productos.map(p => ({
+                    Producto: p.nombre,
+                    Variacion: p.variacion,
+                    Cantidad: p.cantidad,
+                    Ingresos: p.ingresos,
+                    Costo: p.costo,
+                    Ganancia: p.ganancia,
+                }))
+            ), 'Productos');
+        }
+
+        if (data.por_dia && data.por_dia.length) {
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(
+                data.por_dia.map(d => ({
+                    Dia: d.dia,
+                    Ventas: d.ventas,
+                    Costo: d.costo,
+                    Ganancia: d.ganancia,
+                }))
+            ), 'Por dia');
+        }
+
+        if (data.gastos_detalle && data.gastos_detalle.length) {
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(
+                data.gastos_detalle.map(g => ({
+                    Fecha: g.fecha,
+                    Descripcion: g.descripcion,
+                    Tipo: g.tipo,
+                    Metodo: g.metodo_pago,
+                    Monto: g.monto,
+                }))
+            ), 'Gastos');
+        }
+
+        XLSX.writeFile(wb, `reporte_${data.rango.desde}_${data.rango.hasta}.xlsx`);
+    };
+
     const botonPreset = (clave, texto) => (
         <button
             key={clave}
@@ -127,7 +191,7 @@ function DashboardPeriodo() {
                 {botonPreset('mes_pasado', 'Mes pasado')}
             </div>
 
-            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '16px', alignItems: 'flex-end' }}>
                 <div>
                     <label style={{ fontSize: '0.8rem', display: 'block' }}>Desde</label>
                     <input
@@ -150,11 +214,12 @@ function DashboardPeriodo() {
                         }}
                     />
                 </div>
-                <div style={{ alignSelf: 'flex-end' }}>
-                    <button onClick={cargar} disabled={cargando}>
-                        {cargando ? 'Cargando...' : 'Actualizar'}
-                    </button>
-                </div>
+                <button onClick={cargar} disabled={cargando}>
+                    {cargando ? 'Cargando...' : 'Actualizar'}
+                </button>
+                <button onClick={exportar} disabled={!data || cargando}>
+                    Exportar a Excel
+                </button>
             </div>
 
             {error && <p style={{ color: '#c62828' }}>{error}</p>}
