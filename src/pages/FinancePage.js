@@ -11,16 +11,7 @@ import RegistrarCompra from '../components/RegistrarCompra';
 import { getLocationFilter } from '../utils/sessionUtils'; 
 
 function FinancePage() {
-    // 1. Cuentas base que siempre deben mostrarse
-    const CUENTAS_BASE = { 
-        'Efectivo': { balance: 0 }, 
-        'Transferencia': { balance: 0 }, 
-        'Tarjeta': { balance: 0 },
-        'Pedidos Ya': { balance: 0 } 
-    };
-
     // --- Estados del componente ---
-    const [saldos, setSaldos] = useState(CUENTAS_BASE);
     const [saldosCaja, setSaldosCaja] = useState(null);
     const [historial, setHistorial] = useState([]);
     const [statusMessage, setStatusMessage] = useState('');
@@ -43,7 +34,6 @@ function FinancePage() {
     const fetchData = useCallback(async () => {
         // Si es superadmin y no ha elegido local, muestra un mensaje y no carga datos.
         if (userRole === 'superadmin' && !selectedLocationId) {
-            setSaldos(CUENTAS_BASE);
             setSaldosCaja(null);
             setHistorial([]);
             setStatusMessage('Por favor, selecciona una ubicación para ver los datos.');
@@ -69,18 +59,7 @@ function FinancePage() {
                 filtros.cuenta = cuentaFiltro;
             }
 
-            // Las llamadas a la API ahora envían el objeto de filtros completo
-            const [saldosRes, historialRes] = await Promise.all([
-                api.getSaldos(filtros), 
-                api.getHistorialTransacciones(filtros)
-            ]);
-
-            const saldosFusionados = { ...CUENTAS_BASE };
-            Object.keys(saldosRes.data).forEach(k => {
-                saldosFusionados[k] = saldosRes.data[k];
-            });
-
-            setSaldos(saldosFusionados);
+            const historialRes = await api.getHistorialTransacciones(filtros);
             setHistorial(historialRes.data);
 
             // Saldo real disponible por método (para validar antes de gastar)
@@ -214,14 +193,6 @@ function FinancePage() {
 
             <h1>Finanzas y Saldos de Cuentas</h1>
             <ResumenDia refreshKey={refreshKey} />
-            <div className="finance-header">
-                {Object.keys(saldos).map(key => (
-                    <div key={key} className="balance-card">
-                        <h3>Saldo en {key}</h3>
-                        <p className={`amount ${saldos[key].balance >= 0 ? 'positive' : 'negative'}`}>{formatCurrency(saldos[key].balance)}</p>
-                    </div>
-                ))}
-            </div>
 
             <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <div style={{ flex: '1 1 380px' }}>
