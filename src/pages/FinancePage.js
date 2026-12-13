@@ -315,40 +315,59 @@ function FinancePage() {
                                         </td>
                                     </tr>
                                 ) : (
-                                    historial.map(t => (
-                                        <tr key={t.id}>
-                                            <td style={{ whiteSpace: 'nowrap' }}>{new Date(t.fecha).toLocaleString()}</td>
-                                            <td>
-                                                <div>{t.descripcion}</div>
-                                                {t.productos && t.productos.length > 0 && (
-                                                    <div className="ui-kpi-hint" style={{ marginTop: 4 }}>
-                                                        {t.productos.map((p, i) => (
-                                                            <span key={i}>
-                                                                {p.cantidad}x {p.nombre}
-                                                                {p.nombre_variacion ? ` (${p.nombre_variacion})` : ''}
-                                                                {i < t.productos.length - 1 ? ' · ' : ''}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                            </td>
-                                            <td><span className="ui-badge">{t.cuenta}</span></td>
-                                            <td className="is-right is-mono">
-                                                <span
-                                                    className={t.tipo === 'Ingreso' ? 'ui-kpi-value is-positive' : 'ui-kpi-value is-negative'}
-                                                    style={{ fontSize: '0.92rem' }}
-                                                >
-                                                    {t.tipo === 'Ingreso' ? '+' : '−'} {formatCurrency(t.monto)}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <div className="ui-row" style={{ gap: 6, justifyContent: 'flex-end' }}>
-                                                    <button className="ui-btn ui-btn-secondary ui-btn-sm" onClick={() => handleEdit(t)}>Editar</button>
-                                                    <button className="ui-btn ui-btn-danger ui-btn-sm" onClick={() => handleDelete(t)}>Eliminar</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))
+                                    historial.map(t => {
+                                        const montoNum = parseFloat(t.monto) || 0;
+                                        const esSalida = montoNum < 0;
+                                        const protegido = t.cuenta === 'LIQUIDACION'
+                                            || /^W\d+/i.test(t.cuenta || '');
+
+                                        return (
+                                            <tr key={t.id}>
+                                                <td style={{ whiteSpace: 'nowrap' }}>
+                                                    {new Date(t.fecha).toLocaleString()}
+                                                </td>
+                                                <td>
+                                                    <div>{t.descripcion}</div>
+                                                    {t.productos && t.productos.length > 0 && (
+                                                        <div className="ui-kpi-hint" style={{ marginTop: 4 }}>
+                                                            {t.productos.map((p, i) => (
+                                                                <span key={i}>
+                                                                    {p.cantidad}x {p.nombre}
+                                                                    {p.nombre_variacion ? ` (${p.nombre_variacion})` : ''}
+                                                                    {i < t.productos.length - 1 ? ' · ' : ''}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </td>
+                                                <td><span className="ui-badge">{t.cuenta}</span></td>
+                                                <td className="is-right is-mono">
+                                                    <span
+                                                        className={esSalida ? 'ui-kpi-value is-negative' : 'ui-kpi-value is-positive'}
+                                                        style={{ fontSize: '0.92rem' }}
+                                                    >
+                                                        {esSalida ? '−' : '+'} {formatCurrency(Math.abs(montoNum))}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    {protegido ? (
+                                                        <div className="ui-row" style={{ justifyContent: 'flex-end' }}>
+                                                            <span className="ui-badge">Protegido</span>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="ui-row" style={{ gap: 6, justifyContent: 'flex-end' }}>
+                                                            <button className="ui-btn ui-btn-secondary ui-btn-sm" onClick={() => handleEdit(t)}>
+                                                                Editar
+                                                            </button>
+                                                            <button className="ui-btn ui-btn-danger ui-btn-sm" onClick={() => handleDelete(t)}>
+                                                                Eliminar
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
                                 )}
                             </tbody>
                         </table>
