@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import DatePicker from 'react-datepicker';
 import api from '../services/api';
 import { exportToExcel } from '../utils/exportUtils';
+import DashboardPeriodo from '../components/DashboardPeriodo';
 
 function ReportPage() {
     const [startDate, setStartDate] = useState(new Date());
@@ -77,6 +78,7 @@ function ReportPage() {
     return (
         <div>
             <h1>Reportes de Ventas</h1>
+            <DashboardPeriodo />
             <div className="report-controls">
                 <div><label>Fecha Inicio:</label><DatePicker selected={startDate} onChange={(date) => setStartDate(date)} /></div>
                 <div><label>Fecha Fin:</label><DatePicker selected={endDate} onChange={(date) => setEndDate(date)} /></div>

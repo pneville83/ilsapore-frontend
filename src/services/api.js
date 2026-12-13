@@ -65,6 +65,7 @@ const api = {
     getSaldosCaja: () => apiFast.get('/caja/saldos'),
     crearLiquidacion: (data) => apiFast.post('/liquidaciones', data),
     crearCompra: (data) => apiFast.post('/compras', data),
+    getReportePeriodo: (params) => apiFast.get('/reportes/periodo', { params }),
 
     crearPedido: (pedidoData) => {
         const userInfo = leerUsuario();
