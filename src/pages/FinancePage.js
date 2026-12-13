@@ -43,7 +43,6 @@ function FinancePage() {
         try {
             setStatusMessage('Cargando datos...');
 
-            // Se construyen los filtros combinando la ubicación con las fechas y la cuenta
             const filtros = {
                 ubicacion_id: selectedLocationId 
             };
@@ -193,6 +192,37 @@ function FinancePage() {
 
             <h1>Finanzas y Saldos de Cuentas</h1>
             <ResumenDia refreshKey={refreshKey} />
+
+            {saldosCaja && (
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '12px 0 20px' }}>
+                    {[
+                        { etiqueta: 'Efectivo', valor: saldosCaja.efectivo },
+                        { etiqueta: 'Banco', valor: saldosCaja.transferencia },
+                        {
+                            etiqueta: 'Pendiente de liquidar',
+                            valor: (parseFloat(saldosCaja.tarjeta) || 0) + (parseFloat(saldosCaja.pedidosya) || 0),
+                        },
+                    ].map(c => (
+                        <div key={c.etiqueta} style={{
+                            padding: '10px 14px',
+                            borderRadius: '10px',
+                            background: '#f7f7f9',
+                            minWidth: '170px',
+                        }}>
+                            <div style={{ fontSize: '0.72rem', color: '#666', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                                {c.etiqueta}
+                            </div>
+                            <div style={{
+                                fontSize: '1.2rem',
+                                fontWeight: 700,
+                                color: (parseFloat(c.valor) || 0) < 0 ? '#c62828' : '#222',
+                            }}>
+                                {formatCurrency(c.valor)}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
 
             <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <div style={{ flex: '1 1 380px' }}>
