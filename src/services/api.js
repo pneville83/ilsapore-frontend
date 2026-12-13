@@ -68,6 +68,11 @@ const api = {
     getReportePeriodo: (params) => apiFast.get('/reportes/periodo', { params }),
     crearAporteCaja: (data) => apiFast.post('/caja/aportes', data),
     getMovimientos: (params) => apiFast.get('/movimientos', { params }),
+    getFacturasPendientes: (params) => apiFast.get('/facturas/pendientes', { params }),
+    emitirFactura: (pedidoId, data) => apiFast.post(`/facturas/${pedidoId}/emitir`, data),
+    facturarLote: (data) => apiFast.post('/facturas/lote', data),
+    getFacturas: (params) => apiFast.get('/facturas', { params }),
+    getConfigFacturacion: () => apiFast.get('/config/facturacion'),
 
     crearPedido: (pedidoData) => {
         const userInfo = leerUsuario();

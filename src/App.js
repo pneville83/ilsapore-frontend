@@ -6,6 +6,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate } f
 import { setLocationFilter, getLocationFilter } from './utils/sessionUtils';
 import api from './services/api';
 import alertSound from './assets/alert.mp3';
+import FacturacionPage from './pages/FacturacionPage';
 
 // Importación de Páginas
 import LoginPage from './pages/LoginPage';
@@ -151,6 +152,7 @@ function MainLayout({ children }) {
                     <Link to="/productos">Gestionar Productos</Link>
                     <Link to="/finanzas">Finanzas</Link>
                     <Link to="/reportes">Reportes</Link>
+                    <Link to="/facturacion">Facturación</Link>
                 </>
             )}
         </div>
@@ -189,6 +191,7 @@ function App() {
           <Route path="/productos" element={<PrivateRoute><MainLayout><ProductAdminPage /></MainLayout></PrivateRoute>} />
           <Route path="/finanzas" element={<PrivateRoute><MainLayout><FinancePage /></MainLayout></PrivateRoute>} />
           <Route path="/reportes" element={<PrivateRoute><MainLayout><ReportPage /></MainLayout></PrivateRoute>} />
+          <Route path="/facturacion" element={<PrivateRoute><MainLayout><FacturacionPage /></MainLayout></PrivateRoute>} />
         </Routes>
       </div>
     </Router>
