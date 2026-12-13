@@ -10,6 +10,13 @@ import RegistrarCompra from '../components/RegistrarCompra';
 import AporteEfectivo from '../components/AporteEfectivo';
 import { getLocationFilter } from '../utils/sessionUtils';
 
+const isoDia = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dia = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dia}`;
+};
+
 function FinancePage() {
     const [saldosCaja, setSaldosCaja] = useState(null);
     const [historial, setHistorial] = useState([]);
@@ -23,7 +30,7 @@ function FinancePage() {
     const [editingTransaction, setEditingTransaction] = useState(null);
     const [startDate, setStartDate] = useState(null);
     const [endDate, setEndDate] = useState(null);
-    const [cuentaFiltro, setCuentaFiltro] = useState('');
+    const [metodoFiltro, setMetodoFiltro] = useState('');
 
     const selectedLocationId = getLocationFilter();
     const userInfo = JSON.parse(localStorage.getItem('userInfo'));
@@ -41,18 +48,13 @@ function FinancePage() {
         try {
             setStatusMessage('');
 
-            const filtros = { ubicacion_id: selectedLocationId };
-            if (startDate && endDate) {
-                const startOfDay = new Date(startDate);
-                startOfDay.setHours(0, 0, 0, 0);
-                const endOfDay = new Date(endDate);
-                endOfDay.setHours(23, 59, 59, 999);
-                filtros.fecha_inicio = startOfDay.toISOString();
-                filtros.fecha_fin = endOfDay.toISOString();
-            }
-            if (cuentaFiltro) filtros.cuenta = cuentaFiltro;
+            const filtros = {};
+            if (selectedLocationId) filtros.ubicacion_id = parseInt(selectedLocationId, 10);
+            if (startDate) filtros.desde = isoDia(new Date(startDate));
+            if (endDate) filtros.hasta = isoDia(new Date(endDate));
+            if (metodoFiltro) filtros.metodo = metodoFiltro;
 
-            const historialRes = await api.getHistorialTransacciones(filtros);
+            const historialRes = await api.getMovimientos(filtros);
             setHistorial(historialRes.data);
 
             try {
@@ -65,7 +67,7 @@ function FinancePage() {
             setStatusMessage('Error al cargar datos.');
             setStatusTipo('error');
         }
-    }, [startDate, endDate, cuentaFiltro, userRole, selectedLocationId]);
+    }, [startDate, endDate, metodoFiltro, userRole, selectedLocationId]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -122,7 +124,7 @@ function FinancePage() {
     };
 
     const handleDelete = async (transaccion) => {
-        const confirmMessage = transaccion.tipo === 'Ingreso'
+        const confirmMessage = transaccion.pedido_id
             ? `¿Cancelar el Pedido #${transaccion.pedido_id}? Se eliminarán el pedido y sus transacciones.`
             : `¿Eliminar el movimiento "${transaccion.descripcion}"?`;
         if (window.confirm(confirmMessage)) {
@@ -139,7 +141,7 @@ function FinancePage() {
     };
 
     const formatCurrency = (value) => `$${(parseFloat(value) || 0).toFixed(2)}`;
-    const clearFilters = () => { setStartDate(null); setEndDate(null); setCuentaFiltro(''); };
+    const clearFilters = () => { setStartDate(null); setEndDate(null); setMetodoFiltro(''); };
     const metodoDeCuenta = (etiqueta) => (etiqueta === 'Efectivo' ? 'efectivo' : 'transferencia');
     const disponibleActual = saldosCaja ? (parseFloat(saldosCaja[metodoDeCuenta(cuenta)]) || 0) : null;
 
@@ -283,12 +285,12 @@ function FinancePage() {
                                 dateFormat="dd/MM/yyyy"
                                 className="ui-input"
                             />
-                            <select className="ui-select" value={cuentaFiltro} onChange={e => setCuentaFiltro(e.target.value)}>
-                                <option value="">Todas</option>
-                                <option value="Efectivo">Efectivo</option>
-                                <option value="Transferencia">Transferencia</option>
-                                <option value="Tarjeta">Tarjeta</option>
-                                <option value="Pedidos Ya">Pedidos Ya</option>
+                            <select className="ui-select" value={metodoFiltro} onChange={e => setMetodoFiltro(e.target.value)}>
+                                <option value="">Todos</option>
+                                <option value="efectivo">Efectivo</option>
+                                <option value="transferencia">Transferencia</option>
+                                <option value="tarjeta">Tarjeta</option>
+                                <option value="pedidosya">Pedidos Ya</option>
                             </select>
                             <button type="button" className="ui-btn ui-btn-secondary ui-btn-sm" onClick={clearFilters}>
                                 Limpiar
@@ -302,7 +304,7 @@ function FinancePage() {
                                 <tr>
                                     <th>Fecha</th>
                                     <th>Descripción</th>
-                                    <th>Cuenta</th>
+                                    <th>Método</th>
                                     <th className="is-right">Monto</th>
                                     <th></th>
                                 </tr>
@@ -340,7 +342,12 @@ function FinancePage() {
                                                         </div>
                                                     )}
                                                 </td>
-                                                <td><span className="ui-badge">{t.cuenta}</span></td>
+                                                <td>
+                                                    <span className="ui-badge">{t.tipo}</span>
+                                                    {t.cuenta === 'LIQUIDACION' && (
+                                                        <span className="ui-badge is-warning" style={{ marginLeft: 6 }}>liquidación</span>
+                                                    )}
+                                                </td>
                                                 <td className="is-right is-mono">
                                                     <span
                                                         className={esSalida ? 'ui-kpi-value is-negative' : 'ui-kpi-value is-positive'}
