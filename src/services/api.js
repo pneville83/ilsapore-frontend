@@ -78,6 +78,10 @@ const api = {
     subirCertificado: (data) => apiFast.post('/config/certificado', data),
     getSecuenciales: () => apiFast.get('/config/secuenciales'),
     fijarSecuencial: (data) => apiFast.put('/config/secuenciales', data),
+    getPuntosEmision: () => apiFast.get('/config/puntos-emision'),
+    crearPuntoEmision: (data) => apiFast.post('/config/puntos-emision', data),
+    actualizarPuntoEmision: (id, data) => apiFast.put(`/config/puntos-emision/${id}`, data),
+    desactivarPuntoEmision: (id) => apiFast.delete(`/config/puntos-emision/${id}`),
 
     crearPedido: (pedidoData) => {
         const userInfo = leerUsuario();

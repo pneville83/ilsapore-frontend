@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import api from '../services/api';
+import PuntosEmision from './PuntosEmision';
 
 function ConfiguracionFacturacion() {
     const [config, setConfig] = useState(null);
@@ -332,6 +333,8 @@ function ConfiguracionFacturacion() {
                     </div>
                 </section>
             </div>
+
+             <PuntosEmision />
 
             <section className="ui-section">
                 <div className="ui-section-head">
