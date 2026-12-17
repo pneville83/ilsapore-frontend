@@ -18,14 +18,16 @@ const restarDias = (n) => {
 
 const esDeHoy = (fechaIso) => fechaIso.slice(0, 10) === isoDia(new Date());
 
-const paramsPendientes = (filtro, fechaPendiente) => {
-    if (filtro === 'semana') return { desde: isoDia(restarDias(6)) };
+const paramsPendientes = (filtro, rango) => {
+    if (filtro === 'semana') {
+        return { desde: isoDia(restarDias(6)), hasta: isoDia(new Date()) };
+    }
     if (filtro === 'todas') return { todas: true };
-    if (filtro === 'fecha') return { fecha: fechaPendiente };
+    if (filtro === 'rango') return { desde: rango.desde, hasta: rango.hasta };
     return {};
 };
 
-const paramsEmitidas = (filtroEmitidas, fechaEmitidas) => {
+const paramsEmitidas = (filtroEmitidas, rango) => {
     const hoy = new Date();
     switch (filtroEmitidas) {
         case 'ayer': {
@@ -41,8 +43,8 @@ const paramsEmitidas = (filtroEmitidas, fechaEmitidas) => {
             };
         case 'todas':
             return { desde: '2000-01-01', hasta: isoDia(hoy) };
-        case 'fecha':
-            return { desde: fechaEmitidas, hasta: fechaEmitidas };
+        case 'rango':
+            return { desde: rango.desde, hasta: rango.hasta };
         case 'hoy':
         default:
             return { desde: isoDia(hoy), hasta: isoDia(hoy) };
@@ -51,9 +53,17 @@ const paramsEmitidas = (filtroEmitidas, fechaEmitidas) => {
 
 function FacturacionPage() {
     const [filtro, setFiltro] = useState('hoy');
-    const [fechaPendiente, setFechaPendiente] = useState(isoDia(new Date()));
-    const [filtroEmitidas, setFiltroEmitidas] = useState('hoy');
-    const [fechaEmitidas, setFechaEmitidas] = useState(isoDia(new Date()));
+    const [rangoPendiente, setRangoPendiente] = useState({
+        desde: isoDia(new Date()),
+        hasta: isoDia(new Date()),
+    });
+
+    const [filtroEmitidas, setFiltroEmitidas] = useState('todas');
+    const [rangoEmitidas, setRangoEmitidas] = useState({
+        desde: isoDia(new Date()),
+        hasta: isoDia(new Date()),
+    });
+
     const [pendientes, setPendientes] = useState([]);
     const [seleccion, setSeleccion] = useState([]);
     const [emitidas, setEmitidas] = useState([]);
@@ -69,8 +79,8 @@ function FacturacionPage() {
         setCargando(true);
         setMensaje('');
         try {
-            const pendParams = paramsPendientes(filtro, fechaPendiente);
-            const factParams = paramsEmitidas(filtroEmitidas, fechaEmitidas);
+            const pendParams = paramsPendientes(filtro, rangoPendiente);
+            const factParams = paramsEmitidas(filtroEmitidas, rangoEmitidas);
 
             const [pend, fact, cfg] = await Promise.all([
                 api.getFacturasPendientes(pendParams),
@@ -88,7 +98,14 @@ function FacturacionPage() {
         } finally {
             setCargando(false);
         }
-    }, [filtro, fechaPendiente, filtroEmitidas, fechaEmitidas]);
+    }, [
+        filtro,
+        rangoPendiente.desde,
+        rangoPendiente.hasta,
+        filtroEmitidas,
+        rangoEmitidas.desde,
+        rangoEmitidas.hasta,
+    ]);
 
     useEffect(() => { cargar(); }, [cargar]);
 
@@ -224,17 +241,30 @@ function FacturacionPage() {
                             <option value="hoy">Hoy</option>
                             <option value="semana">Últimos 7 días</option>
                             <option value="todas">Todos los pendientes</option>
-                            <option value="fecha">Fecha específica</option>
+                            <option value="rango">Rango de fechas</option>
                         </select>
-                        {filtro === 'fecha' && (
-                            <input
-                                type="date"
-                                className="ui-input"
-                                value={fechaPendiente}
-                                onChange={e => setFechaPendiente(e.target.value)}
-                                disabled={!!procesando}
-                                style={{ maxWidth: 160 }}
-                            />
+                        {filtro === 'rango' && (
+                            <>
+                                <input
+                                    type="date"
+                                    className="ui-input"
+                                    value={rangoPendiente.desde}
+                                    onChange={e => setRangoPendiente(prev => ({ ...prev, desde: e.target.value }))}
+                                    disabled={!!procesando}
+                                    style={{ maxWidth: 150 }}
+                                    aria-label="Fecha desde"
+                                />
+                                <span>al</span>
+                                <input
+                                    type="date"
+                                    className="ui-input"
+                                    value={rangoPendiente.hasta}
+                                    onChange={e => setRangoPendiente(prev => ({ ...prev, hasta: e.target.value }))}
+                                    disabled={!!procesando}
+                                    style={{ maxWidth: 150 }}
+                                    aria-label="Fecha hasta"
+                                />
+                            </>
                         )}
                         <button
                             className="ui-btn ui-btn-secondary ui-btn-sm"
@@ -342,21 +372,33 @@ function FacturacionPage() {
                             value={filtroEmitidas}
                             onChange={e => setFiltroEmitidas(e.target.value)}
                         >
+                            <option value="todas">Todas</option>
                             <option value="hoy">Hoy</option>
                             <option value="ayer">Ayer</option>
                             <option value="semana">Últimos 7 días</option>
                             <option value="mes">Este mes</option>
-                            <option value="todas">Todas</option>
-                            <option value="fecha">Fecha específica</option>
+                            <option value="rango">Rango de fechas</option>
                         </select>
-                        {filtroEmitidas === 'fecha' && (
-                            <input
-                                type="date"
-                                className="ui-input"
-                                value={fechaEmitidas}
-                                onChange={e => setFechaEmitidas(e.target.value)}
-                                style={{ maxWidth: 160 }}
-                            />
+                        {filtroEmitidas === 'rango' && (
+                            <>
+                                <input
+                                    type="date"
+                                    className="ui-input"
+                                    value={rangoEmitidas.desde}
+                                    onChange={e => setRangoEmitidas(prev => ({ ...prev, desde: e.target.value }))}
+                                    style={{ maxWidth: 150 }}
+                                    aria-label="Fecha desde"
+                                />
+                                <span>al</span>
+                                <input
+                                    type="date"
+                                    className="ui-input"
+                                    value={rangoEmitidas.hasta}
+                                    onChange={e => setRangoEmitidas(prev => ({ ...prev, hasta: e.target.value }))}
+                                    style={{ maxWidth: 150 }}
+                                    aria-label="Fecha hasta"
+                                />
+                            </>
                         )}
                     </div>
                 </div>
