@@ -18,8 +18,42 @@ const restarDias = (n) => {
 
 const esDeHoy = (fechaIso) => fechaIso.slice(0, 10) === isoDia(new Date());
 
+const paramsPendientes = (filtro, fechaPendiente) => {
+    if (filtro === 'semana') return { desde: isoDia(restarDias(6)) };
+    if (filtro === 'todas') return { todas: true };
+    if (filtro === 'fecha') return { fecha: fechaPendiente };
+    return {};
+};
+
+const paramsEmitidas = (filtroEmitidas, fechaEmitidas) => {
+    const hoy = new Date();
+    switch (filtroEmitidas) {
+        case 'ayer': {
+            const a = isoDia(restarDias(1));
+            return { desde: a, hasta: a };
+        }
+        case 'semana':
+            return { desde: isoDia(restarDias(6)), hasta: isoDia(hoy) };
+        case 'mes':
+            return {
+                desde: isoDia(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
+                hasta: isoDia(hoy),
+            };
+        case 'todas':
+            return { desde: '2000-01-01', hasta: isoDia(hoy) };
+        case 'fecha':
+            return { desde: fechaEmitidas, hasta: fechaEmitidas };
+        case 'hoy':
+        default:
+            return { desde: isoDia(hoy), hasta: isoDia(hoy) };
+    }
+};
+
 function FacturacionPage() {
     const [filtro, setFiltro] = useState('hoy');
+    const [fechaPendiente, setFechaPendiente] = useState(isoDia(new Date()));
+    const [filtroEmitidas, setFiltroEmitidas] = useState('hoy');
+    const [fechaEmitidas, setFechaEmitidas] = useState(isoDia(new Date()));
     const [pendientes, setPendientes] = useState([]);
     const [seleccion, setSeleccion] = useState([]);
     const [emitidas, setEmitidas] = useState([]);
@@ -35,13 +69,12 @@ function FacturacionPage() {
         setCargando(true);
         setMensaje('');
         try {
-            const params = {};
-            if (filtro === 'semana') params.desde = isoDia(restarDias(6));
-            if (filtro === 'todas') params.todas = true;
+            const pendParams = paramsPendientes(filtro, fechaPendiente);
+            const factParams = paramsEmitidas(filtroEmitidas, fechaEmitidas);
 
             const [pend, fact, cfg] = await Promise.all([
-                api.getFacturasPendientes(params),
-                api.getFacturas({}),
+                api.getFacturasPendientes(pendParams),
+                api.getFacturas(factParams),
                 api.getConfigFacturacion().catch(() => ({ data: null })),
             ]);
 
@@ -55,7 +88,7 @@ function FacturacionPage() {
         } finally {
             setCargando(false);
         }
-    }, [filtro]);
+    }, [filtro, fechaPendiente, filtroEmitidas, fechaEmitidas]);
 
     useEffect(() => { cargar(); }, [cargar]);
 
@@ -165,7 +198,7 @@ function FacturacionPage() {
             <header className="ui-page-header">
                 <div>
                     <h1>Facturación</h1>
-                    <p>Emite comprobantes electrónicos y consulta los del día.</p>
+                    <p>Emite comprobantes electrónicos y consulta los facturados.</p>
                 </div>
             </header>
 
@@ -191,7 +224,18 @@ function FacturacionPage() {
                             <option value="hoy">Hoy</option>
                             <option value="semana">Últimos 7 días</option>
                             <option value="todas">Todos los pendientes</option>
+                            <option value="fecha">Fecha específica</option>
                         </select>
+                        {filtro === 'fecha' && (
+                            <input
+                                type="date"
+                                className="ui-input"
+                                value={fechaPendiente}
+                                onChange={e => setFechaPendiente(e.target.value)}
+                                disabled={!!procesando}
+                                style={{ maxWidth: 160 }}
+                            />
+                        )}
                         <button
                             className="ui-btn ui-btn-secondary ui-btn-sm"
                             onClick={alternarTodos}
@@ -289,8 +333,31 @@ function FacturacionPage() {
             <section className="ui-section">
                 <div className="ui-section-head">
                     <div>
-                        <h2>Facturas de hoy</h2>
-                        <p>{emitidas.length} comprobante(s) emitidos</p>
+                        <h2>Facturas emitidas</h2>
+                        <p>{emitidas.length} comprobante(s)</p>
+                    </div>
+                    <div className="ui-row">
+                        <select
+                            className="ui-select"
+                            value={filtroEmitidas}
+                            onChange={e => setFiltroEmitidas(e.target.value)}
+                        >
+                            <option value="hoy">Hoy</option>
+                            <option value="ayer">Ayer</option>
+                            <option value="semana">Últimos 7 días</option>
+                            <option value="mes">Este mes</option>
+                            <option value="todas">Todas</option>
+                            <option value="fecha">Fecha específica</option>
+                        </select>
+                        {filtroEmitidas === 'fecha' && (
+                            <input
+                                type="date"
+                                className="ui-input"
+                                value={fechaEmitidas}
+                                onChange={e => setFechaEmitidas(e.target.value)}
+                                style={{ maxWidth: 160 }}
+                            />
+                        )}
                     </div>
                 </div>
                 <div className="ui-table-wrap">
@@ -298,6 +365,7 @@ function FacturacionPage() {
                         <thead>
                             <tr>
                                 <th>Número</th>
+                                <th>Fecha</th>
                                 <th>Pedido</th>
                                 <th>Cliente</th>
                                 <th>Estado SRI</th>
@@ -307,12 +375,13 @@ function FacturacionPage() {
                         <tbody>
                             {emitidas.length === 0 ? (
                                 <tr>
-                                    <td colSpan="5"><div className="ui-empty">Todavía no hay facturas emitidas hoy.</div></td>
+                                    <td colSpan="6"><div className="ui-empty">No hay facturas para ese filtro.</div></td>
                                 </tr>
                             ) : (
                                 emitidas.map(f => (
                                     <tr key={f.id}>
                                         <td><strong>{f.numero}</strong></td>
+                                        <td>{new Date(f.fecha).toLocaleString()}</td>
                                         <td>#{f.pedido_id}</td>
                                         <td>{f.nombre_factura}</td>
                                         <td>
